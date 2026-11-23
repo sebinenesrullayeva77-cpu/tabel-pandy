@@ -14,10 +14,12 @@
     "build": "vite build --config client/vite.config.js",
     "start": "cross-env NODE_ENV=production node server/index.js",
     "demo": "cross-env NODE_ENV=demo node server/index.js",
-    "test": "node --test tests/api.test.js",
+    "test": "node --test tests/api.test.js tests/seed-admin.test.js",
     "test:e2e": "node tests/e2e.smoke.mjs",
     "seed": "node server/db/seed.js",
-    "seed:demo": "cross-env NODE_ENV=demo node server/db/seed-demo.js"
+    "seed:demo": "cross-env NODE_ENV=demo node server/db/seed-demo.js",
+    "admin:reset-password": "node scripts/reset-admin-password.js --confirm",
+    "admin:create": "node scripts/reset-admin-password.js --confirm --create"
   },
   "dependencies": {
     "compression": "^1.8.1",

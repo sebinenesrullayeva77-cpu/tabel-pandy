@@ -17,7 +17,15 @@ const db = openDatabase(dbPath);
 console.log('[INDEX] Database opened successfully');
 
 console.log('[INDEX] Running seed...');
-const seedResult = seedFn(db, { force: isDemo }); // force=true для демо чтобы пересоздавать при каждом запуске
+let seedResult;
+try {
+  seedResult = seedFn(db, { force: isDemo }); // force=true для демо чтобы пересоздавать при каждом запуске
+} catch (err) {
+  console.error('[INDEX] Seed failed:', err.message);
+  error('seed_failed', { error: err.message, mode: config.nodeEnv });
+  try { db.close(); } catch { /* ignore */ }
+  process.exit(1);
+}
 console.log('[INDEX] Seed completed:', seedResult);
 
 console.log('[INDEX] Creating app...');
@@ -55,17 +63,22 @@ const server = app.listen(config.port, config.host, (err) => {
   console.log(`  Сервер:  http://localhost:${config.port}`);
   console.log(`  База:    ${dbPath}`);
   console.log(`  Режим:   ${config.nodeEnv}${isDemo ? ' (DEMO)' : ''}`);
+  if (!isDemo) {
+    if (seedResult.adminCreated) {
+      console.log(`  Администратор создан: ${seedResult.adminEmail}`);
+      console.log('  При первом входе система попросит сменить временный пароль.');
+    } else if (seedResult.adminEmail) {
+      console.log(`  Администратор уже существует: ${seedResult.adminEmail} (пароль не изменён)`);
+    }
+  }
   if (seedResult.seeded) {
     console.log('');
-    console.log(`  ${isDemo ? 'Демо-данные загружены' : 'Первый запуск — создана демонстрационная команда PANDA'}.`);
-    console.log(`  Администратор: ${seedResult.adminEmail}`);
-    console.log('  Пароль администратора: скрыт (см. переменную окружения).');
+    console.log(`  ${isDemo ? 'Демо-данные загружены' : 'Демонстрационные данные созданы (SEED_DEMO_DATA=true)'}.`);
+    if (!isDemo) console.log(`  Администратор: ${seedResult.adminEmail}`);
     console.log(`  Кабинет сотрудника: ${seedResult.employeeEmail}`);
-    console.log('  Пароль сотрудника: скрыт (см. переменную окружения).');
+    console.log('  Пароли задаются переменными окружения и не выводятся в лог.');
     if (isDemo) {
       console.log('  ⚠️  DEMO-режим: данные сбрасываются при перезапуске.');
-    } else {
-      console.log('  При первом входе система попросит сменить временный пароль.');
     }
     console.log('');
   }

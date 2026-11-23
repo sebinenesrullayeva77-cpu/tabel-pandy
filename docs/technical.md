@@ -9,8 +9,9 @@ server/                Express backend
   config.js            env-конфигурация
   index.js             серверный процесс, сидинг, слушатель
   db/                  SQLite: schema.sql, index.js, seed.js
-  lib/                 auth, audit, accounts, validate, errors, dates, employees, timesheet-service, payroll-service, exporter, importer, google-sheets, payday
+  lib/                 auth, admin-account, audit, accounts, validate, errors, dates, employees, timesheet-service, payroll-service, exporter, importer, google-sheets, payday
   routes/              auth, portal, employees, departments, timesheets, payroll, reports, dashboard, users, settings, audit
+scripts/               операционные команды (reset-admin-password)
 ```
 
 ## 2. Запуск
@@ -25,7 +26,7 @@ server/                Express backend
 - Сервер: `PORT`, `HOST`, `NODE_ENV`, `APP_URL`.
 - База: `DB_PATH`, `DATA_DIR`.
 - Сеансы: `SESSION_DAYS`, `REMEMBER_DAYS`, `COOKIE_SECURE`, `TRUST_PROXY`.
-- Сид: `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `EMPLOYEE_EMAIL`, `EMPLOYEE_PASSWORD`, `SEED_DEMO_DATA`.
+- Сид: `ADMIN_EMAIL`, `ADMIN_PASSWORD` (администратор создаётся всегда), `EMPLOYEE_EMAIL`, `EMPLOYEE_PASSWORD` (только при `SEED_DEMO_DATA=true`), `SEED_DEMO_DATA`.
 - Google Sheets: `GOOGLE_SERVICE_ACCOUNT_JSON`, `GOOGLE_SERVICE_ACCOUNT_FILE`.
 
 ## 4. API

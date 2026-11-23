@@ -53,21 +53,23 @@ if (isProduction) defaults = prodDefaults;
 if (isDemo) defaults = demoDefaults;
 
 const appUrl = process.env.APP_URL || '';
-  const isHttps = appUrl.startsWith('https://');
-  
-  // Безопасность: в production секреты обязательны (fail-fast при отсутствии/placeholder)
-  const PLACEHOLDER_SECRET_PREFIX = 'CHANGE_ME_';
-  const isPlaceholderSecret = (value) => !value || String(value).startsWith(PLACEHOLDER_SECRET_PREFIX);
-  if (isProduction) {
-    if (isPlaceholderSecret(process.env.ADMIN_PASSWORD)) {
-      throw new Error('ADMIN_PASSWORD is missing or is a placeholder (CHANGE_ME_*). Refusing to start production without a secure admin password.');
-    }
-    if (isPlaceholderSecret(process.env.EMPLOYEE_PASSWORD)) {
-      throw new Error('EMPLOYEE_PASSWORD is missing or is a placeholder (CHANGE_ME_*). Refusing to start production without a secure employee password.');
-    }
-  }
+const isHttps = appUrl.startsWith('https://');
+const seedDemoData = envBool(process.env.SEED_DEMO_DATA, defaults.seedDemoData);
 
-  export const config = {
+// Безопасность: в production секреты обязательны (fail-fast при отсутствии/placeholder)
+const PLACEHOLDER_SECRET_PREFIX = 'CHANGE_ME_';
+const isPlaceholderSecret = (value) => !value || String(value).startsWith(PLACEHOLDER_SECRET_PREFIX);
+if (isProduction) {
+  if (isPlaceholderSecret(process.env.ADMIN_PASSWORD)) {
+    throw new Error('ADMIN_PASSWORD is missing or is a placeholder (CHANGE_ME_*). Refusing to start production without a secure admin password.');
+  }
+  // Пароль демо-сотрудника нужен только при включённом демо-сидинге.
+  if (seedDemoData && isPlaceholderSecret(process.env.EMPLOYEE_PASSWORD)) {
+    throw new Error('EMPLOYEE_PASSWORD is missing or is a placeholder (CHANGE_ME_*). Refusing to seed demo employees in production without a secure password.');
+  }
+}
+
+export const config = {
   rootDir,
   port: envInt(process.env.PORT, defaults.port),
   host: process.env.HOST || '0.0.0.0',
@@ -87,7 +89,7 @@ const appUrl = process.env.APP_URL || '';
   seedAdminName: process.env.ADMIN_NAME || 'Администратор',
   seedEmployeeEmail: (process.env.EMPLOYEE_EMAIL || 'a.volkova@panda.ru').toLowerCase(),
   seedEmployeePassword: process.env.EMPLOYEE_PASSWORD || (isDemo ? 'DemoUser2026!' : 'Panda2026!'),
-  seedDemoData: envBool(process.env.SEED_DEMO_DATA, defaults.seedDemoData),
+  seedDemoData,
   googleServiceAccountJson: process.env.GOOGLE_SERVICE_ACCOUNT_JSON || '',
   googleServiceAccountFile: process.env.GOOGLE_SERVICE_ACCOUNT_FILE || '',
   version: '1.0.0'

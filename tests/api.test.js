@@ -4,6 +4,7 @@ import { openDatabase } from '../server/db/index.js';
 import { seedDatabase } from '../server/db/seed.js';
 import { createApp } from '../server/app.js';
 import { hashPassword } from '../server/lib/auth.js';
+import { config } from '../server/config.js';
 
 const ADMIN_PASSWORD = 'PandaAdmin2026!';
 const EMPLOYEE_PASSWORD = 'Panda2026!';
@@ -23,8 +24,14 @@ describe('PANDA API v1', () => {
 
   before(async () => {
     db = openDatabase(':memory:');
-    // force=true ignores SEED_DEMO_DATA config
-    const seedResult = seedDatabase(db, { force: true });
+    // Tests explicitly enable demo data; the application only enables it via SEED_DEMO_DATA.
+    const previousSeedDemoData = config.seedDemoData;
+    config.seedDemoData = true;
+    try {
+      seedDatabase(db, { force: true });
+    } finally {
+      config.seedDemoData = previousSeedDemoData;
+    }
 
     // Get actual emails from seeded users
     const adminUser = db.prepare("SELECT email FROM users WHERE role = 'admin'").get();

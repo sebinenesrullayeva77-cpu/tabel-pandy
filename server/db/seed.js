@@ -2,6 +2,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { config } from '../config.js';
 import { hashPassword } from '../lib/auth.js';
+import { ensureAdminAccount } from '../lib/admin-account.js';
 import { addMonths, currentMonth, employeeWorkdays, todayISO, workdaysOfMonth } from '../lib/dates.js';
 import { generatePayroll, setPayrollStatus } from '../lib/payroll-service.js';
 import { readSettings } from '../db/index.js';
@@ -47,17 +48,33 @@ const HOLIDAYS = [
   ['2027-11-04', 'День народного единства']
 ];
 
-function isSeeded(db) {
-  return db.prepare('SELECT COUNT(*) AS count FROM users').get().count > 0;
+function hasSeedData(db) {
+  return db.prepare('SELECT COUNT(*) AS count FROM employees').get().count > 0;
 }
 
 export function seedDatabase(db, { force = false } = {}) {
-  // Уважаем настройку SEED_DEMO_DATA — в production она false по умолчанию
-  if (!force && !config.seedDemoData) {
-    return { seeded: false, reason: 'demo data seeding disabled (SEED_DEMO_DATA=false)' };
+  // Системный администратор создаётся всегда при первом запуске,
+  // независимо от SEED_DEMO_DATA. Существующий пароль не перезаписывается.
+  const admin = ensureAdminAccount(db);
+
+  // Демонстрационные отделы, сотрудники, табели и начисления — только при SEED_DEMO_DATA=true.
+  if (!config.seedDemoData) {
+    return {
+      seeded: false,
+      adminCreated: admin.created,
+      adminStatus: admin.status,
+      adminEmail: admin.adminEmail,
+      reason: 'demo data seeding disabled (SEED_DEMO_DATA=false)'
+    };
   }
-  if (!force && isSeeded(db)) {
-    return { seeded: false, reason: 'database already has users' };
+  if (!force && hasSeedData(db)) {
+    return {
+      seeded: false,
+      adminCreated: admin.created,
+      adminStatus: admin.status,
+      adminEmail: admin.adminEmail,
+      reason: 'database already has employees'
+    };
   }
   const settings = readSettings(db);
   const now = new Date().toISOString();
@@ -129,21 +146,12 @@ export function seedDatabase(db, { force = false } = {}) {
       }
     });
 
-    const adminHash = hashPassword(config.seedAdminPassword);
+    // Демо-учётная запись сотрудника. Существующий пароль не перезаписываем.
     const employeeHash = hashPassword(config.seedEmployeePassword);
-    
-    // Admin user - upsert
-    db.prepare(
-      `INSERT INTO users (email, password_hash, role, employee_id, is_active, must_change_password, created_at, updated_at)
-       VALUES (?, ?, 'admin', NULL, 1, 1, ?, ?)
-       ON CONFLICT(email) DO UPDATE SET password_hash=excluded.password_hash, updated_at=excluded.updated_at`
-    ).run(config.seedAdminEmail, adminHash, now, now);
-    
-    // Employee user - upsert
     db.prepare(
       `INSERT INTO users (email, password_hash, role, employee_id, is_active, must_change_password, created_at, updated_at)
        VALUES (?, ?, 'employee', ?, 1, 1, ?, ?)
-       ON CONFLICT(email) DO UPDATE SET password_hash=excluded.password_hash, employee_id=excluded.employee_id, updated_at=excluded.updated_at`
+       ON CONFLICT(email) DO NOTHING`
     ).run(config.seedEmployeeEmail, employeeHash, employeeIds[0], now, now);
 
     const insertEntry = db.prepare(
@@ -235,7 +243,9 @@ export function seedDatabase(db, { force = false } = {}) {
 
   return {
     seeded: true,
-    adminEmail: config.seedAdminEmail,
+    adminCreated: admin.created,
+    adminStatus: admin.status,
+    adminEmail: admin.adminEmail,
     employeeEmail: config.seedEmployeeEmail,
     previousMonth,
     thisMonth,
