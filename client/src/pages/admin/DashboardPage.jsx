@@ -32,9 +32,8 @@ import {
 import { PandaMascotPeek } from '../../components/Panda.jsx';
 import { ErrorState, LoadingBlock, ErrorBoundary, EmptyState } from '../../components/UI.jsx';
 import { api } from '../../lib/api.js';
-import { useAuth } from '../../context/AuthContext.jsx';
 import {
-  RU_MONTHS_GENITIVE,
+  RU_MONTHS,
   currentMonth,
   formatDateTime,
   formatMoney,
@@ -161,7 +160,6 @@ function calculateOutstanding(gross, paid, carryoverDebt = 0, carryoverAdvance =
 }
 
 export function DashboardPage() {
-  const { user } = useAuth();
   const outletContext = useOutletContext();
   const [localMonth, setLocalMonth] = useState(currentMonth());
   const month = outletContext?.month || localMonth;
@@ -205,12 +203,10 @@ export function DashboardPage() {
   }, [theme, hydrated]);
 
   const currency = data?.settings?.currency || 'RUB';
-  const displayName = user?.displayName || 'Иван Иванов';
-  const firstName = (displayName && displayName !== 'Администратор') ? displayName.split(' ')[0] : 'Иван';
 
-  // Subtitle: "Вот сводка по вашему бизнесу за <месяц в родительном падеже>"
+  // Subtitle: "Вот сводка по вашему бизнесу за <месяц>"
   const monthNumber = Number(month.split('-')[1]) || new Date().getMonth() + 1;
-  const monthGenitive = (RU_MONTHS_GENITIVE[monthNumber - 1] || 'января').toLowerCase();
+  const monthAccusative = (RU_MONTHS[monthNumber - 1] || 'Январь').toLowerCase();
 
   const kpi = data?.kpi || {};
   const payroll = data?.payroll || {};
@@ -336,8 +332,8 @@ export function DashboardPage() {
         {/* Theme toggle in header */}
         <div className="dash-header-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px', gap: '16px', flexWrap: 'wrap' }}>
           <div className="dash-greeting-text">
-            <h1>Привет, {firstName}!<span className="dash-wave" style={{ marginLeft: '4px' }}>👋</span></h1>
-            <p>Вот сводка по вашему бизнесу за {monthGenitive}</p>
+            <h1>Добро пожаловать!<span className="dash-wave" style={{ marginLeft: '4px' }}>👋</span></h1>
+            <p>Вот сводка по вашему бизнесу за {monthAccusative}.</p>
           </div>
           <button
             className="icon-button"
