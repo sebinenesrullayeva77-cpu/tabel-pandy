@@ -1,0 +1,15 @@
+node_modules/
+client/node_modules/
+client/dist/
+data/
+*.db
+*.db-wal
+*.db-shm
+.env
+.env.*
+!.env.example
+*.log
+e2e-artifacts/
+backups/
+.DS_Store
+Thumbs.db
